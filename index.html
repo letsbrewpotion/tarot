@@ -1535,6 +1535,20 @@ const SFX=(()=>{
  return {play,setMuted,isMuted:()=>muted,unlock:()=>{try{const c=ensure();c&&c.state==='suspended'&&c.resume();}catch(e){}},render,setStyle:s=>{if(SHUFFLES[s])style=s;}};
 })();
 
+/* ---------- visit and click counting with GoatCounter (cookieless) ----------
+   Runs ONLY on the public page (deck-data "locked": true) served over http(s), so the owner's editor,
+   local previews and the Claude artifact never count. Dashboard: https://potiontarot.goatcounter.com
+   Events: click-draw, click-redraw, click-reset, sound-on, sound-off, and card-<name> for the card drawn. */
+const GC_ENDPOINT='https://potiontarot.goatcounter.com/count';
+const TRACK=(()=>{const q=[];let ready=false;
+ const on=()=>LOCKED&&/^https?:$/.test(location.protocol);
+ function send(e){try{window.goatcounter.count(e);}catch(x){}}
+ function load(){if(!on())return;const s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter',GC_ENDPOINT);
+  s.onload=()=>{ready=!!(window.goatcounter&&window.goatcounter.count);if(ready)q.splice(0).forEach(send);};document.head.appendChild(s);}
+ function ev(path,title){if(!on())return;const e={path:path,title:title||path,event:true};if(ready)send(e);else if(q.length<50)q.push(e);}
+ const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ return {load,ev,slug};})();
+
 /* ---------- card draw ---------- */
 let pile=[],state='deck',busy=false;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1544,24 +1558,24 @@ function backSvg(){return cardBack({});}
 function shuffle(){pile=drawIds();for(let i=pile.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pile[i],pile[j]]=[pile[j],pile[i]];}}
 function drawStack(){const n=Math.min(6,Math.max(1,Math.ceil(pile.length/13)));const svg=backSvg();let h='';for(let k=0;k<n;k++){const off=(n-1-k);h+=`<div class="c" style="transform:translate(${off*1.2}px,${off*1.6}px)">${svg}</div>`;}$('stack').innerHTML=h;$('drawnBack').innerHTML=svg;}
 const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
-async function draw(){if(busy)return;busy=true;$('drawBtn').disabled=true;
+async function draw(){if(busy)return;busy=true;$('drawBtn').disabled=true;TRACK.ev(state==='shown'?'click-redraw':'click-draw',state==='shown'?'Redraw':'Draw a card');
  const d=$('drawn');
  if(state==='shown'){SFX.play('lift');d.classList.remove('turned');await wait(650);d.classList.remove('out');d.hidden=true;await wait(120);}
  shuffle();
  if(!pile.length){$('reading').textContent='There are no cards in the draw. Open the deck studio to add some.';$('drawBtn').disabled=false;busy=false;return;}
  const st=$('stack');st.classList.remove('shuffle');void st.offsetWidth;st.classList.add('shuffle');SFX.play('shuffle');await wait(820);st.classList.remove('shuffle');
- const id=pile[Math.floor(Math.random()*pile.length)];
+ const id=pile[Math.floor(Math.random()*pile.length)];{const dc=getCard(id);TRACK.ev('card-'+TRACK.slug(splitTitle(dc.title).name||dc.title),'Drew: '+dc.title);}
  $('drawnFront').innerHTML=frontSvg(id);d.hidden=false;
  drawStack();
  await wait(30);d.classList.add('out');SFX.play('lift');await wait(260);d.classList.add('turned');SFX.play('flip');await wait(330);SFX.play('reveal');await wait(570);
  const c=getCard(id);$('reading').textContent='';$('sr').textContent=`You drew ${c.title}. ${c.meaning} ${c.message}`;
  $('drawBtn').textContent='Redraw';$('drawBtn').disabled=false;$('resetBtn').hidden=false;state='shown';busy=false;$('drawBtn').focus();}
-async function reset(){if(busy||state!=='shown')return;busy=true;$('drawBtn').disabled=true;$('resetBtn').hidden=true;const d=$('drawn');SFX.play('reset');d.classList.remove('turned');await wait(650);d.classList.remove('out');d.hidden=true;shuffle();drawStack();state='deck';$('sr').textContent='';$('reading').textContent=INTRO;$('drawBtn').textContent='Draw a card';$('drawBtn').disabled=false;busy=false;$('drawBtn').focus();}
-function boot(){shuffle();drawStack();$('drawn').hidden=true;
+async function reset(){if(busy||state!=='shown')return;busy=true;TRACK.ev('click-reset','Reset');$('drawBtn').disabled=true;$('resetBtn').hidden=true;const d=$('drawn');SFX.play('reset');d.classList.remove('turned');await wait(650);d.classList.remove('out');d.hidden=true;shuffle();drawStack();state='deck';$('sr').textContent='';$('reading').textContent=INTRO;$('drawBtn').textContent='Draw a card';$('drawBtn').disabled=false;busy=false;$('drawBtn').focus();}
+function boot(){TRACK.load();shuffle();drawStack();$('drawn').hidden=true;
  $('drawBtn').addEventListener('click',draw);$('resetBtn').addEventListener('click',reset);
  $('stage').addEventListener('click',()=>{if(!busy)draw();});
  const sb=$('soundBtn');const paint=()=>{const m=SFX.isMuted();sb.setAttribute('aria-pressed',String(!m));sb.setAttribute('aria-label',m?'Sound off. Turn sound on':'Sound on. Turn sound off');sb.classList.toggle('off',m);};
- paint();sb.addEventListener('click',()=>{SFX.setMuted(!SFX.isMuted());paint();if(!SFX.isMuted()){SFX.unlock();SFX.play('lift');}});
+ paint();sb.addEventListener('click',()=>{SFX.setMuted(!SFX.isMuted());paint();TRACK.ev(SFX.isMuted()?'sound-off':'sound-on',SFX.isMuted()?'Sound off':'Sound on');if(!SFX.isMuted()){SFX.unlock();SFX.play('lift');}});
  if(typeof studioBoot==='function')studioBoot();}
 let booted=false;function go(){if(booted)return;booted=true;_mctx=null;boot();}
 (document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(go);
