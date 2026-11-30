@@ -1,0 +1,27 @@
+<html><body><div id="host"></div>
+<script src="../src/logo.js"></script><script src="../src/lib.js"></script><script src="../src/creatures.js"></script><script src="../src/frame.js"></script><script src="../src/samples.js"></script><script src="../src/majors.js"></script><script src="../src/minors.js"></script><script src="../src/scenes2.js"></script><script src="../src/back.js"></script><script src="cards.js"></script>
+<script>
+function norm(c){const m=c.title.match(/^([0IVXL]+) · (.*)$/);return Object.assign({},c,m?{num:m[1],name:m[2]}:{num:'',name:c.title});}
+const S=MAJOR2.concat(MINOR2);
+function flatten(svgStr){const host=document.getElementById('host');host.innerHTML=svgStr;const svg=host.firstElementChild;
+ svg.querySelectorAll('[vector-effect]').forEach(el=>{const m=el.getCTM();const sc=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c))||1;const w=parseFloat(el.getAttribute('stroke-width')||1);el.setAttribute('stroke-width',(w/sc).toFixed(3));el.removeAttribute('vector-effect');});
+ svg.querySelectorAll('[stroke-dasharray="0 6"]').forEach(el=>el.setAttribute('stroke-dasharray','0.5 6'));
+ svg.querySelectorAll('[stroke-dasharray="0 7"]').forEach(el=>el.setAttribute('stroke-dasharray','0.5 7'));
+ svg.querySelectorAll('[stroke-dasharray="0 5"]').forEach(el=>el.setAttribute('stroke-dasharray','0.5 5'));
+ svg.querySelectorAll('text[dominant-baseline="central"]').forEach(el=>{el.removeAttribute('dominant-baseline');el.setAttribute('y',(parseFloat(el.getAttribute('y'))+4.4).toFixed(1));});
+ svg.querySelectorAll('text').forEach(t=>{const f=t.getAttribute('font-family')||'';t.setAttribute('font-family',f.includes('Cinzel')?'Cinzel':f.includes('Cormorant')?'Cormorant Garamond':f);});
+ svg.querySelectorAll('clipPath > path[transform]').forEach(pth=>{const t=pth.getAttribute('transform');const m=t.match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\) translate\(([-\d.]+) ([-\d.]+)\)/);if(!m)return;const tx=+m[1],ty=+m[2],sx=+m[3],sy=+m[4],ox=+m[5],oy=+m[6];const X=x=>(tx+(x+ox)*sx).toFixed(2),Y=y=>(ty+(y+oy)*sy).toFixed(2);
+  const toks=pth.getAttribute('d').match(/[A-Za-z]|-?[\d.]+/g);let out=[],i=0,cmd='';while(i<toks.length){if(/[A-Za-z]/.test(toks[i])){cmd=toks[i++];out.push(cmd);if(cmd==='Z'||cmd==='z')continue;}
+   if(cmd==='A'){const rx=+toks[i],ry=+toks[i+1];out.push((rx*Math.abs(sx)).toFixed(2),(ry*Math.abs(sy)).toFixed(2),toks[i+2],toks[i+3],toks[i+4],X(+toks[i+5]),Y(+toks[i+6]));i+=7;}
+   else{out.push(X(+toks[i]),Y(+toks[i+1]));i+=2;}}
+  pth.setAttribute('d',out.join(' '));pth.removeAttribute('transform');});
+ {const ns='http://www.w3.org/2000/svg';const cid='card'+Math.random().toString(36).slice(2,8);let defs=svg.querySelector(':scope > defs');if(!defs){defs=document.createElementNS(ns,'defs');svg.insertBefore(defs,svg.firstChild);}
+  const cp=document.createElementNS(ns,'clipPath');cp.setAttribute('id',cid);const r=document.createElementNS(ns,'rect');r.setAttribute('width','320');r.setAttribute('height','548.57');r.setAttribute('rx','15');cp.appendChild(r);defs.appendChild(cp);
+  const g=document.createElementNS(ns,'g');g.setAttribute('clip-path',`url(#${cid})`);[...svg.childNodes].filter(n=>n!==defs).forEach(n=>g.appendChild(n));svg.appendChild(g);}
+ const outer=svg.querySelector(':scope > g > rect');if(outer){outer.removeAttribute('stroke');outer.removeAttribute('stroke-width');outer.setAttribute('x','0');outer.setAttribute('y','0');outer.setAttribute('width','320');outer.setAttribute('height','548.57');}
+ svg.removeAttribute('class');return svg;}
+const out=[];
+CARDS.forEach((c,i)=>{const sc=S[i]();const svg=flatten(cardFrame(norm(c),sc.svg,{bg:sc.bg,focal:sc.focal,noRays:sc.noRays}));out.push({name:c.title,inner:svg.innerHTML});});
+{const svg=flatten(cardBack({}));out.push({name:'Card back',inner:svg.innerHTML});}{const svg=flatten(cardBack({light:true}));out.push({name:'Card back light purple',inner:svg.innerHTML});}{const svg=flatten(cardBack({invert:true}));out.push({name:'Card back inverted',inner:svg.innerHTML});}
+window.EXPORT=out;document.title='done';
+</script></body></html>

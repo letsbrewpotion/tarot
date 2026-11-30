@@ -1,0 +1,125 @@
+<title>TAROT by potion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500&family=Quicksand:wght@700&display=swap">
+<style>
+/* Layout: one centred stage. A stacked deck (card backs up) sits on a velvet table; the drawn card flips in place. Controls sit below.
+   The deck studio (edit and add cards) is a full-screen layer opened from a small "Edit deck" button that only appears for editors. */
+:root{
+ --bg:#1f1236;--bg2:#2b1a4a;--panel:#2a1946;--panel2:#341f57;--ink:#f6eedc;--ink-soft:#cbb8e6;--gold:#e0c070;--gold-deep:#b08a2e;--btn-ink:#2b1a4a;--line:rgba(224,192,112,.35);--danger:#f0a08c;
+ --f-caps:'Cinzel','Trajan Pro',Georgia,serif;--f-body:'Cormorant Garamond',Garamond,Georgia,serif;--f-ui:'Jost','Avenir Next',system-ui,sans-serif;
+ --cw:min(300px,72vw,calc((100svh - 250px) * 0.5833));
+ color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:radial-gradient(ellipse at 50% 38%,var(--bg2) 0%,var(--bg) 70%) fixed,var(--bg);color:var(--ink);font-family:var(--f-ui);margin:0}
+.wrap{min-height:100svh;display:flex;flex-direction:column;align-items:center;gap:14px;padding-block:16px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{text-align:center;display:flex;flex-direction:column;gap:2px;max-width:34ch}
+header h1{font-family:var(--f-caps);font-weight:600;font-size:clamp(20px,4.6vw,26px);letter-spacing:.22em;margin:0;color:var(--gold)}
+header h1 span{font-family:var(--f-body);font-style:italic;font-weight:500;letter-spacing:.02em;font-size:.8em;text-transform:none}
+header p{margin:4px 0 0;font-family:var(--f-body);font-style:italic;font-size:18px;line-height:1.35;color:var(--ink-soft);text-wrap:balance}
+.stage{position:relative;width:var(--cw);aspect-ratio:7/12;margin-block:4px;flex:none}
+.stack{position:absolute;inset:0}
+.stack .c{position:absolute;inset:0;border-radius:4.7%/2.75%;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.stack .c svg,.face svg{width:100%;height:100%;display:block}
+.drawn{position:absolute;inset:0;perspective:1400px;z-index:5;pointer-events:none}
+.flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:4.7%/2.75%;overflow:hidden;box-shadow:0 18px 40px -12px rgba(0,0,0,.6),0 0 0 1px rgba(224,192,112,.25)}
+.face.front{transform:rotateY(180deg)}
+.drawn.out .flip{transform:none}
+.drawn.out.turned .flip{transform:rotateY(180deg)}
+.shuffle .c:nth-last-child(1){animation:sh1 .55s ease-in-out}
+.shuffle .c:nth-last-child(2){animation:sh2 .55s ease-in-out}
+@keyframes sh1{0%,100%{transform:none}35%{transform:translateX(-38%) rotate(-6deg)}70%{transform:translateX(6%) rotate(1deg)}}
+@keyframes sh2{0%,100%{transform:none}35%{transform:translateX(38%) rotate(6deg)}70%{transform:translateX(-4%) rotate(-1deg)}}
+.controls{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px}
+.btn{font:500 16px var(--f-ui);letter-spacing:.06em;border-radius:999px;padding:13px 30px;border:1px solid var(--gold);background:var(--gold);color:var(--btn-ink);cursor:pointer;min-width:0;flex:1 1 0;max-width:200px;transition:transform .15s,background .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:nowrap;width:100%;gap:10px;justify-content:center;align-items:center}
+.reading{text-align:center;margin:0;font-family:var(--f-body);font-size:19px;line-height:1.35;color:var(--ink);max-width:36ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+.reading:empty{display:none}
+.editlink{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:20;font:500 12px var(--f-ui);letter-spacing:.06em;color:var(--ink-soft);background:rgba(31,18,54,.7);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+.editlink:hover{color:var(--gold);border-color:var(--gold)}
+
+/* ---------- deck studio ---------- */
+.studio{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.st-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.st-title{display:flex;flex-direction:column;gap:2px}
+.st-title b{font-family:var(--f-caps);font-weight:600;letter-spacing:.16em;color:var(--gold);font-size:17px}
+.st-title span{font-size:13px;color:var(--ink-soft)}
+.st-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sbtn{font:500 14px var(--f-ui);letter-spacing:.04em;border-radius:999px;padding:9px 16px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
+.sbtn.primary{background:var(--gold);color:var(--btn-ink)}
+.sbtn.quiet{border-color:var(--line);color:var(--ink-soft)}
+.sbtn.danger{border-color:var(--danger);color:var(--danger)}
+.sbtn:disabled{opacity:.45;cursor:default}
+.st-note{margin:12px 0 0;font-size:14px;color:var(--ink-soft);min-height:1.2em}
+.st-note.warn{color:var(--gold)}
+.st-draft{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0;padding:10px 12px;border:1px solid var(--gold);border-radius:10px;font-size:14px}
+.st-chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chip{font:500 13px var(--f-ui);border:1px solid var(--line);background:transparent;color:var(--ink-soft);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--gold);color:var(--ink);background:rgba(224,192,112,.12)}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left;font:inherit}
+.tile .art{aspect-ratio:7/12;border-radius:8px;overflow:hidden;background:var(--panel)}
+.tile .art svg{width:100%;height:100%;display:block}
+.tile:hover .art{outline:2px solid var(--gold);outline-offset:2px}
+.tile .cap{font-size:12.5px;line-height:1.3;color:var(--ink);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.tag{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+.tag.off{border-color:var(--ink-soft);color:var(--ink-soft)}
+.tile.off .art{opacity:.4}
+.add-tile .art{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line);background:transparent;font-size:15px;color:var(--gold);text-align:center;padding:10px}
+
+.sted{position:fixed;inset:0;z-index:50;background:rgba(10,5,20,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 16px}
+.sted-in{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(880px,100%);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;padding:22px}
+.sted-prev svg{width:100%;height:auto;display:block;border-radius:10px}
+.sted-form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sted-form h2{margin:0;font-family:var(--f-caps);font-weight:600;letter-spacing:.1em;color:var(--gold);font-size:18px}
+.sted-form .meta{margin:-8px 0 0;font-size:13px;color:var(--ink-soft)}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-soft)}
+.fld input[type=text],.fld textarea,.fld select{font:400 15px var(--f-ui);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.fld textarea{resize:vertical;min-height:84px;line-height:1.4}
+.hint{font-size:12px;color:var(--ink-soft);opacity:.85}
+.two{display:grid;grid-template-columns:110px 1fr;gap:10px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:10px}
+legend{font-size:13px;color:var(--ink-soft);padding:0 4px}
+.radio{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);cursor:pointer}
+.check input,.radio input{accent-color:var(--gold);width:17px;height:17px}
+.sted-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.sted-note{font-size:13px;color:var(--ink-soft);margin:0;min-height:1em}
+@media (max-width:680px){.sted-in{grid-template-columns:1fr;padding:16px}.sted-prev{max-width:240px;margin:0 auto;width:100%}.two{grid-template-columns:90px 1fr}}
+@media (prefers-reduced-motion:reduce){.flip{transition:none}.shuffle .c{animation:none!important}}
+</style>
+<div class="wrap">
+ <header><h1>TAROT <span>by potion</span></h1><p>One-card guidance from the universe.</p></header>
+ <div class="stage" id="stage" aria-label="Tarot deck">
+  <div class="stack" id="stack"></div>
+  <div class="drawn" id="drawn" aria-hidden="true"><div class="flip"><div class="face back" id="drawnBack"></div><div class="face front" id="drawnFront"></div></div></div>
+ </div>
+ <div class="controls">
+  <p class="reading" id="reading">Take a breath, hold your question in mind, then draw.</p>
+  <p class="sr" id="sr" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="drawBtn">Draw a card</button><button class="btn ghost" id="resetBtn" hidden>Reset</button></div>
+ </div>
+</div>
+<button class="editlink" id="editBtn" hidden>Edit deck</button>
+<section class="studio" id="studio" hidden aria-label="Deck studio">
+ <div class="st-bar">
+  <div class="st-title"><b>DECK STUDIO</b><span id="stCount"></span></div>
+  <div class="st-actions"><button class="sbtn" id="stAdd">+ New card</button><button class="sbtn quiet" id="stDownload" hidden>Download for website</button><button class="sbtn primary" id="stSave">Save</button><button class="sbtn quiet" id="stClose">Close</button></div>
+ </div>
+ <div class="st-draft" id="stDraft" hidden><span>You have unsaved changes from last time.</span><button class="sbtn" id="stDraftUse">Restore them</button><button class="sbtn quiet" id="stDraftDrop">Discard</button></div>
+ <p class="st-note" id="stNote" aria-live="polite"></p>
+ <div class="st-chips" id="stChips" role="group" aria-label="Show"></div>
+ <div class="st-grid" id="stGrid"></div>
+</section>
+<div class="sted" id="sted" hidden role="dialog" aria-modal="true" aria-labelledby="stedTitle">
+ <div class="sted-in"><div class="sted-prev" id="stedPrev"></div><div class="sted-form" id="stedForm"></div></div>
+</div>
