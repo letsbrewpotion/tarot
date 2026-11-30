@@ -567,7 +567,7 @@ function badge(card,cfg){const BY=42;let s=ci(160,BY,20,K.C,K.P,2);
 function cardFrame(card,sceneSvg,opts){opts=opts||{};sceneSvg=fixShade(sceneSvg);const cfg=SUITS[card.suit];const id=uid('w');
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 548.57" width="320" height="548.57" class="tcard">`;
  s+=`<defs><clipPath id="${id}"><path d="${cfg.win}"/></clipPath></defs>`;
- s+=`<rect x="1.5" y="1.5" width="317" height="545.57" rx="15" fill="${K.C}" stroke="${K.P}" stroke-width="3"/>`;
+ s+=`<rect x="0" y="0" width="320" height="548.57" rx="15" fill="${K.C}"/>`; /* no outer border stroke (owner rule) */
  s+=`<rect x="9" y="9" width="302" height="530.57" rx="9" fill="none" stroke="${K.G}" stroke-width="0.9"/><rect x="13" y="13" width="294" height="522.57" rx="7" fill="none" stroke="${K.P}" stroke-width="0.7"/>`;
  s+=`<path d="M24 70 L24 290 M296 70 L296 290" stroke="${K.G}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 7"/>`;
  s+=sprig(132,42,180,1,4)+sprig(188,42,0,1,4);
@@ -1453,7 +1453,7 @@ half+=g('M34 150 C44 170 40 190 46 210 C50 226 46 240 50 255',1)+g('M286 150 C27
 /* top star */
 half+=spk(160,148,9)+g('M146 148 L128 148 M174 148 L192 148',0.9);
 let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 548.57" width="320" height="548.57" class="tcard">`;
-s+=`<rect x="1.5" y="1.5" width="317" height="545.57" rx="15" fill="${BGc}" stroke="${K.P}" stroke-width="3"/>`;
+s+=`<rect x="0" y="0" width="320" height="548.57" rx="15" fill="${BGc}"/>`; /* no outer border stroke */
 s+=`<rect x="9" y="9" width="302" height="530.57" rx="9" fill="none" stroke="${Gd}" stroke-width="1"/><rect x="14" y="14" width="292" height="520.57" rx="7" fill="none" stroke="${Gs}" stroke-width="0.6"/>`;
 s+='<g transform="translate(160 274.29) scale(1) translate(-160 -265)">';
 s+=`<path d="M20 70 L20 460 M300 70 L300 460" stroke="${Gd}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 7"/>`;
@@ -1615,7 +1615,7 @@ async function makeShareImage(){const W=1080,H=1920,cw=780,chh=Math.round(cw*548
  x.font='600 46px Cinzel, Georgia, serif';const t1='TAROT';x.letterSpacing='10px';const w1=x.measureText(t1).width;x.letterSpacing='0px';
  x.font='italic 500 40px "Cormorant Garamond", Georgia, serif';const t2=' by potion';const w2=x.measureText(t2).width;const sx=(W-w1-w2)/2;
  x.textAlign='left';x.fillStyle='#e0c070';x.font='600 46px Cinzel, Georgia, serif';x.letterSpacing='10px';x.fillText(t1,sx,ty);x.letterSpacing='0px';x.font='italic 500 40px "Cormorant Garamond", Georgia, serif';x.fillText(t2,sx+w1,ty);
- x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=50;x.shadowOffsetY=18;const r=26;x.beginPath();x.roundRect?x.roundRect(cx,cy,cw,chh,r):x.rect(cx,cy,cw,chh);x.fillStyle='#fdf9f0';x.fill();x.restore();
+ x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=50;x.shadowOffsetY=18;const r=15*cw/320; /* same corner radius as the card itself, so no edge shows around it */x.beginPath();x.roundRect?x.roundRect(cx,cy,cw,chh,r):x.rect(cx,cy,cw,chh);x.fillStyle='#fdf9f0';x.fill();x.restore();
  x.save();x.beginPath();x.roundRect?x.roundRect(cx,cy,cw,chh,r):x.rect(cx,cy,cw,chh);x.clip();x.drawImage(card,cx,cy,cw,chh);x.restore();
  const w=drawWhen(lastDraw.at);x.textAlign='center';x.fillStyle='#e6d9f5';x.font='italic 500 40px "Cormorant Garamond", Georgia, serif';x.fillText(`Drawn ${w.stamp}`,W/2,cy-44);
  x.fillStyle='#e0c070';x.font='500 30px Jost, "Avenir Next", system-ui, sans-serif';x.letterSpacing='1px';x.fillText(`Draw your card at ${SHARE_HOST}`,W/2,cy+chh+74);x.letterSpacing='0px';
